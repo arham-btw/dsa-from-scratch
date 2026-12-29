@@ -1,0 +1,12 @@
+
+# Compiled executables and object files
+*.o
+*.out
+avl
+queue
+bst
+generic_avlclear
+generic_avl
+# Editor / OS clutter
+.vscode/
+.DS_Store
