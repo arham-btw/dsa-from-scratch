@@ -6,6 +6,8 @@ avl
 queue
 bst
 generic_avlclear
+strings
+separate_chaining
 generic_avl
 # Editor / OS clutter
 .vscode/
