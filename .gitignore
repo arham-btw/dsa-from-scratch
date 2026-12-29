@@ -12,3 +12,4 @@ generic_avl
 # Editor / OS clutter
 .vscode/
 .DS_Store
+build/

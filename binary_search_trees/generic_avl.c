@@ -1,25 +1,11 @@
+#include "generic_avl.h"
 #include "queue.h"
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-typedef int (*CompareFn)(const void *a, const void *b);
-typedef void (*VisitFn)(void *);
-
-typedef struct Node {
-    struct Node *left;
-    struct Node *right;
-    int height;
-    void *data;
-} Node;
-
-typedef struct {
-    Node *root;
-    int size;
-    CompareFn cmp;
-
-} AVL;
+/* --- Lifecycle (create / destroy) --- */
 
 Node *node_create(void *data) {
     Node *node = calloc(1, sizeof(Node));
@@ -45,6 +31,17 @@ AVL *avl_create(CompareFn cmp) {
 
     return avl;
 }
+
+void nodes_destroy(Node *root) {
+    if (!root)
+        return;
+
+    nodes_destroy(root->left);
+    nodes_destroy(root->right);
+    free(root);
+}
+
+/* --- Internal helpers (height, balance, rotations) --- */
 
 static int max_int(int a, int b) { return a > b ? a : b; }
 
@@ -134,32 +131,6 @@ static Node *insert(void *val, Node *root, CompareFn cmp, bool *inserted) {
     return rebalance(root);
 }
 
-void avl_insert(void *val, AVL *tree) {
-    bool inserted = false;
-    tree->root = insert(val, tree->root, tree->cmp, &inserted);
-    if (inserted) {
-        tree->size++;
-    }
-}
-
-void inorder_traverse(Node *root, VisitFn visit) {
-    if (!root || !visit)
-        return;
-
-    inorder_traverse(root->left, visit);
-    visit(root->data);
-    inorder_traverse(root->right, visit);
-}
-
-void nodes_destroy(Node *root) {
-    if (!root)
-        return;
-
-    nodes_destroy(root->left);
-    nodes_destroy(root->right);
-    free(root);
-}
-
 static Node *delete(void *val, Node *root, CompareFn cmp, bool *deleted) {
     if (root == NULL)
         return NULL;
@@ -208,6 +179,15 @@ static Node *delete(void *val, Node *root, CompareFn cmp, bool *deleted) {
     return rebalance(root);
 }
 
+/* --- Core operations (insert / delete / search) --- */
+void avl_insert(void *val, AVL *tree) {
+    bool inserted = false;
+    tree->root = insert(val, tree->root, tree->cmp, &inserted);
+    if (inserted) {
+        tree->size++;
+    }
+}
+
 void avl_delete(void *val, AVL *tree) {
     bool deleted = false;
     tree->root = delete(val, tree->root, tree->cmp, &deleted);
@@ -253,16 +233,7 @@ Node *avl_max(Node *root) {
     return curr;
 }
 
-int avl_height(Node *root) {
-    if (root == NULL) {
-        return -1; // Use -1 if counting edges (leaf = 0), or 0 if counting nodes (leaf = 1)
-    }
-
-    int left_h = avl_height(root->left);
-    int right_h = avl_height(root->right);
-
-    return 1 + (left_h > right_h ? left_h : right_h);
-}
+/* --- Traversals (inorder / bfs) --- */
 
 void bfs(AVL *tree, VisitFn visit) {
     if (!tree || !tree->root)
@@ -286,77 +257,11 @@ void bfs(AVL *tree, VisitFn visit) {
     printf("\n");
 }
 
-static int string_cmp(const void *str_a, const void *str_b) {
-    const unsigned char *a = (const unsigned char *)str_a;
-    const unsigned char *b = (const unsigned char *)str_b;
+void inorder_traverse(Node *root, VisitFn visit) {
+    if (!root || !visit)
+        return;
 
-    int i = 0;
-    while (a[i] != '\0' && a[i] == b[i]) {
-        i++;
-    }
-
-    return a[i] - b[i];
-}
-
-static int double_cmp(const void *a, const void *b) {
-    if (*(double *)a > *(double *)b) {
-        return 1;
-    } else if (*(double *)a < *(double *)b) {
-        return -1;
-    } else {
-        return 0;
-    }
-}
-
-static void print_string(void *data) { printf("%s ", (char *)data); }
-
-static void print_double(void *data) { printf("%f ", *(double *)data); }
-
-int main(void) {
-    AVL *tree = avl_create(string_cmp);
-    avl_insert("arham", tree);
-    avl_insert("ahmed", tree);
-    avl_insert("anas", tree);
-    avl_insert("ahsan", tree);
-    avl_insert("ali", tree);
-    avl_insert("aaftab", tree);
-    avl_insert("asghar", tree);
-
-    AVL *double_tree = avl_create(double_cmp);
-    avl_insert(&(double){1.9}, double_tree);
-    avl_insert(&(double){0.7}, double_tree);
-    avl_insert(&(double){5.6}, double_tree);
-    avl_insert(&(double){4.2}, double_tree);
-    avl_insert(&(double){3.4}, double_tree);
-    avl_insert(&(double){2.9}, double_tree);
-
-    // avl_insert(30, tree);
-    // avl_insert(20, tree);
-    // avl_insert(10, tree);
-    // avl_insert(25, tree);
-    // avl_insert(27, tree);
-    // avl_insert(28, tree);
-    // avl_insert(5, tree);
-    // avl_insert(4, tree);
-
-    // inorder_traverse(tree->root);
-    // printf("\n");
-
-    // avl_delete(50, tree);
-    // inorder_traverse(tree->root);
-
-    // printf("%d\n", tree->root->data);
-    // bfs(tree);
-    //
-
-    inorder_traverse(double_tree->root, print_double);
-    printf("\n");
-    bfs(double_tree, print_double);
-
-    nodes_destroy(tree->root);
-    free(tree);
-    nodes_destroy(double_tree->root);
-    free(double_tree);
-
-    return 0;
+    inorder_traverse(root->left, visit);
+    visit(root->data);
+    inorder_traverse(root->right, visit);
 }
