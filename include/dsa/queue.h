@@ -1,6 +1,6 @@
 
-#ifndef QUEUE_H
-#define QUEUE_H
+#ifndef DSA_QUEUE_H
+#define DSA_QUEUE_H
 
 #include <stddef.h>
 
@@ -17,4 +17,4 @@ void enqueue(Queue *q, void *val);
 void *dequeue(Queue *q);
 void queue_print_int(Queue *q);
 
-#endif /* QUEUE_H */
+#endif /* DSA_QUEUE_H */

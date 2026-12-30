@@ -1,7 +1,7 @@
-#include <stdbool.h>
-
 #ifndef GENERIC_AVL_H
 #define GENERIC_AVL_H
+
+#include <stdbool.h>
 
 typedef int (*CompareFn)(const void *a, const void *b);
 typedef void (*VisitFn)(void *);

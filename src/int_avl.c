@@ -1,23 +1,11 @@
-#include "queue.h"
+#include <dsa/int_avl.h>
+#include <dsa/queue.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef struct Node {
-    struct Node *left;
-    struct Node *right;
-    int height;
-    int data;
-} Node;
-
-typedef struct {
-    Node *root;
-    int size;
-
-} AVL;
-
-Node *node_create(int data) {
-    Node *node = calloc(1, sizeof(Node));
+static IntAVLNode *int_avl_node_create(int data) {
+    IntAVLNode *node = calloc(1, sizeof(IntAVLNode));
     if (!node)
         return NULL;
 
@@ -29,8 +17,8 @@ Node *node_create(int data) {
     return node;
 }
 
-AVL *avl_create(void) {
-    AVL *avl = calloc(1, sizeof(AVL));
+IntAVL *int_avl_create(void) {
+    IntAVL *avl = calloc(1, sizeof(IntAVL));
     if (!avl)
         return NULL;
 
@@ -42,21 +30,21 @@ AVL *avl_create(void) {
 
 static int max_int(int a, int b) { return a > b ? a : b; }
 
-static int get_height(Node *n) { return n ? n->height : 0; }
+static int get_height(IntAVLNode *n) { return n ? n->height : 0; }
 
-static void update_height(Node *n) {
+static void update_height(IntAVLNode *n) {
     if (!n)
         return;
     n->height = 1 + max_int(get_height(n->left), get_height(n->right));
 }
 
-static int get_balance(Node *n) { return n ? get_height(n->left) - get_height(n->right) : 0; }
+static int get_balance(IntAVLNode *n) { return n ? get_height(n->left) - get_height(n->right) : 0; }
 
-static Node *rotate_right(Node *y) {
+static IntAVLNode *rotate_right(IntAVLNode *y) {
     if (!y || !y->left)
         return y;
-    Node *x = y->left;
-    Node *T2 = x->right;
+    IntAVLNode *x = y->left;
+    IntAVLNode *T2 = x->right;
 
     x->right = y;
     y->left = T2;
@@ -67,12 +55,12 @@ static Node *rotate_right(Node *y) {
     return x;
 }
 
-static Node *rotate_left(Node *x) {
+static IntAVLNode *rotate_left(IntAVLNode *x) {
     if (!x || !x->right)
         return x;
 
-    Node *y = x->right;
-    Node *T2 = y->left;
+    IntAVLNode *y = x->right;
+    IntAVLNode *T2 = y->left;
 
     y->left = x;
     x->right = T2;
@@ -83,7 +71,7 @@ static Node *rotate_left(Node *x) {
     return y;
 }
 
-static Node *rebalance(Node *node) {
+static IntAVLNode *rebalance(IntAVLNode *node) {
     if (!node)
         return NULL;
 
@@ -106,9 +94,9 @@ static Node *rebalance(Node *node) {
     return node;
 }
 
-static Node *insert(int val, Node *root, bool *inserted) {
+static IntAVLNode *insert(int val, IntAVLNode *root, bool *inserted) {
     if (root == NULL) {
-        Node *node = node_create(val);
+        IntAVLNode *node = int_avl_node_create(val);
         if (!node)
             return NULL;
         *inserted = true;
@@ -127,7 +115,7 @@ static Node *insert(int val, Node *root, bool *inserted) {
     return rebalance(root);
 }
 
-void avl_insert(int val, AVL *tree) {
+void int_avl_insert(int val, IntAVL *tree) {
     bool inserted = false;
     tree->root = insert(val, tree->root, &inserted);
     if (inserted) {
@@ -135,31 +123,31 @@ void avl_insert(int val, AVL *tree) {
     }
 }
 
-void inorder_traverse(Node *root) {
+void int_avl_inorder(IntAVLNode *root) {
     if (root == NULL)
         return;
 
-    inorder_traverse(root->left);
+    int_avl_inorder(root->left);
     printf("%d ", root->data);
-    inorder_traverse(root->right);
+    int_avl_inorder(root->right);
 }
 
-void nodes_destroy(Node *root) {
+static void int_avl_nodes_destroy(IntAVLNode *root) {
     if (!root)
         return;
 
-    nodes_destroy(root->left);
-    nodes_destroy(root->right);
+    int_avl_nodes_destroy(root->left);
+    int_avl_nodes_destroy(root->right);
     free(root);
 }
 
-static Node *delete(int val, Node *root, bool *deleted) {
+static IntAVLNode *delete(int val, IntAVLNode *root, bool *deleted) {
     if (root == NULL)
         return NULL;
 
     if (root->data == val) {
         if (root->left != NULL && root->right != NULL) {
-            Node *curr = root->right;
+            IntAVLNode *curr = root->right;
             while (curr->left != NULL) {
                 curr = curr->left;
             }
@@ -170,14 +158,14 @@ static Node *delete(int val, Node *root, bool *deleted) {
         }
 
         if (root->left != NULL) {
-            Node *temp = root->left;
+            IntAVLNode *temp = root->left;
             free(root);
             *deleted = true;
             return temp;
         }
 
         if (root->right != NULL) {
-            Node *temp = root->right;
+            IntAVLNode *temp = root->right;
             free(root);
             *deleted = true;
             return temp;
@@ -200,32 +188,32 @@ static Node *delete(int val, Node *root, bool *deleted) {
     return rebalance(root);
 }
 
-void avl_delete(int val, AVL *tree) {
+void int_avl_delete(int val, IntAVL *tree) {
     bool deleted = false;
     tree->root = delete(val, tree->root, &deleted);
     if (deleted)
         tree->size--;
 }
 
-bool avl_search(int val, Node *root) {
+bool int_avl_search(int val, IntAVLNode *root) {
     if (root == NULL)
         return false;
 
     if (val < root->data) {
-        return avl_search(val, root->left);
+        return int_avl_search(val, root->left);
     }
 
     if (val > root->data) {
-        return avl_search(val, root->right);
+        return int_avl_search(val, root->right);
     }
 
     return true;
 }
 
-Node *avl_min(Node *root) {
+IntAVLNode *int_avl_min(IntAVLNode *root) {
     if (root == NULL)
         return NULL;
-    Node *curr = root;
+    IntAVLNode *curr = root;
     while (curr->left != NULL) {
         curr = curr->left;
     }
@@ -233,10 +221,10 @@ Node *avl_min(Node *root) {
     return curr;
 }
 
-Node *avl_max(Node *root) {
+IntAVLNode *int_avl_max(IntAVLNode *root) {
     if (root == NULL)
         return NULL;
-    Node *curr = root;
+    IntAVLNode *curr = root;
     while (curr->right != NULL) {
         curr = curr->right;
     }
@@ -244,18 +232,18 @@ Node *avl_max(Node *root) {
     return curr;
 }
 
-int avl_height(Node *root) {
+int int_avl_height(IntAVLNode *root) {
     if (root == NULL) {
         return -1; // Use -1 if counting edges (leaf = 0), or 0 if counting nodes (leaf = 1)
     }
 
-    int left_h = avl_height(root->left);
-    int right_h = avl_height(root->right);
+    int left_h = int_avl_height(root->left);
+    int right_h = int_avl_height(root->right);
 
     return 1 + (left_h > right_h ? left_h : right_h);
 }
 
-void bfs(AVL *tree) {
+void int_avl_bfs(IntAVL *tree) {
     if (!tree || !tree->root)
         return;
 
@@ -265,7 +253,7 @@ void bfs(AVL *tree) {
 
     enqueue(q, tree->root);
     while (q->size > 0) {
-        Node *curr = (Node *)dequeue(q);
+        IntAVLNode *curr = (IntAVLNode *)dequeue(q);
         printf("%d ", curr->data);
         if (curr->left != NULL)
             enqueue(q, curr->left);
@@ -277,29 +265,11 @@ void bfs(AVL *tree) {
     printf("\n");
 }
 
-int main(void) {
-    AVL *tree = avl_create();
-    avl_insert(30, tree);
-    avl_insert(20, tree);
-    avl_insert(10, tree);
-    avl_insert(25, tree);
-    avl_insert(27, tree);
-    avl_insert(28, tree);
-    avl_insert(5, tree);
-    avl_insert(4, tree);
 
-    // inorder_traverse(tree->root);
-    // printf("\n");
+void int_avl_destroy(IntAVL *tree) {
+    if (!tree)
+        return;
 
-    // avl_delete(50, tree);
-    // inorder_traverse(tree->root);
-    // printf("\n");
-
-    // printf("%d\n", tree->root->data);
-    bfs(tree);
-
-    nodes_destroy(tree->root);
+    int_avl_nodes_destroy(tree->root);
     free(tree);
-
-    return 0;
 }

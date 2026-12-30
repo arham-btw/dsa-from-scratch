@@ -1,5 +1,5 @@
-#include "generic_avl.h"
-#include "queue.h"
+#include <dsa/generic_avl.h>
+#include <dsa/queue.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>

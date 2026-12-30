@@ -1,4 +1,4 @@
-#include "generic_avl.h"
+#include <dsa/generic_avl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>

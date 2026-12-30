@@ -1,22 +1,11 @@
-#include "queue.h"
+#include <dsa/bst.h>
+#include <dsa/queue.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-typedef struct Node {
-    struct Node *left;
-    struct Node *right;
-    int data;
-} Node;
-
-typedef struct {
-    Node *root;
-    int size;
-
-} BST;
-
-Node *node_create(int data) {
-    Node *node = calloc(1, sizeof(Node));
+static BSTNode *bst_node_create(int data) {
+    BSTNode *node = calloc(1, sizeof(BSTNode));
     if (!node)
         return NULL;
 
@@ -38,9 +27,9 @@ BST *bst_create(void) {
     return bst;
 }
 
-static Node *insert(int val, Node *root) {
+static BSTNode *insert(int val, BSTNode *root) {
     if (root == NULL) {
-        Node *node = node_create(val);
+        BSTNode *node = bst_node_create(val);
         if (!node)
             return NULL;
         root = node;
@@ -62,31 +51,31 @@ void bst_insert(int val, BST *tree) {
     tree->size++;
 }
 
-void inorder_traverse(Node *root) {
+void bst_inorder(BSTNode *root) {
     if (root == NULL)
         return;
 
-    inorder_traverse(root->left);
+    bst_inorder(root->left);
     printf("%d ", root->data);
-    inorder_traverse(root->right);
+    bst_inorder(root->right);
 }
 
-void nodes_destroy(Node *root) {
+static void bst_nodes_destroy(BSTNode *root) {
     if (!root)
         return;
 
-    nodes_destroy(root->left);
-    nodes_destroy(root->right);
+    bst_nodes_destroy(root->left);
+    bst_nodes_destroy(root->right);
     free(root);
 }
 
-static Node *delete(int val, Node *root, bool *deleted) {
+static BSTNode *delete(int val, BSTNode *root, bool *deleted) {
     if (root == NULL)
         return NULL;
 
     if (root->data == val) {
         if (root->left != NULL && root->right != NULL) {
-            Node *curr = root->right;
+            BSTNode *curr = root->right;
             while (curr->left != NULL) {
                 curr = curr->left;
             }
@@ -96,14 +85,14 @@ static Node *delete(int val, Node *root, bool *deleted) {
         }
 
         if (root->left != NULL) {
-            Node *temp = root->left;
+            BSTNode *temp = root->left;
             free(root);
             *deleted = true;
             return temp;
         }
 
         if (root->right != NULL) {
-            Node *temp = root->right;
+            BSTNode *temp = root->right;
             free(root);
             *deleted = true;
             return temp;
@@ -132,25 +121,25 @@ void bst_delete(int val, BST *tree) {
         tree->size--;
 }
 
-bool bst_search(int val, Node *root) {
+bool bst_search(int val, BSTNode *root) {
     if (root == NULL)
         return false;
 
     if (val < root->data) {
-        bst_search(val, root->left);
+        return bst_search(val, root->left);
     }
 
     if (val > root->data) {
-        bst_search(val, root->right);
+        return bst_search(val, root->right);
     }
 
     return true;
 }
 
-Node *bst_min(Node *root) {
+BSTNode *bst_min(BSTNode *root) {
     if (root == NULL)
         return NULL;
-    Node *curr = root;
+    BSTNode *curr = root;
     while (curr->left != NULL) {
         curr = curr->left;
     }
@@ -158,10 +147,10 @@ Node *bst_min(Node *root) {
     return curr;
 }
 
-Node *bst_max(Node *root) {
+BSTNode *bst_max(BSTNode *root) {
     if (root == NULL)
         return NULL;
-    Node *curr = root;
+    BSTNode *curr = root;
     while (curr->right != NULL) {
         curr = curr->right;
     }
@@ -169,7 +158,7 @@ Node *bst_max(Node *root) {
     return curr;
 }
 
-int bst_height(Node *root) {
+int bst_height(BSTNode *root) {
     if (root == NULL) {
         return -1; // Use -1 if counting edges (leaf = 0), or 0 if counting nodes (leaf = 1)
     }
@@ -180,7 +169,7 @@ int bst_height(Node *root) {
     return 1 + (left_h > right_h ? left_h : right_h);
 }
 
-void bfs(BST *tree) {
+void bst_bfs(BST *tree) {
     if (!tree || !tree->root)
         return;
 
@@ -190,7 +179,7 @@ void bfs(BST *tree) {
 
     enqueue(q, tree->root);
     while (q->size > 0) {
-        Node *curr = (Node *)dequeue(q);
+        BSTNode *curr = (BSTNode *)dequeue(q);
         printf("%d ", curr->data);
         if (curr->left != NULL)
             enqueue(q, curr->left);
@@ -202,30 +191,11 @@ void bfs(BST *tree) {
     printf("\n");
 }
 
-int main(void) {
-    BST *tree = bst_create();
-    bst_insert(50, tree);
-    bst_insert(42, tree);
-    bst_insert(58, tree);
-    bst_insert(39, tree);
-    bst_insert(63, tree);
-    bst_insert(71, tree);
-    bst_insert(29, tree);
-    bst_insert(17, tree);
-    bst_insert(79, tree);
 
-    inorder_traverse(tree->root);
-    printf("\n");
+void bst_destroy(BST *tree) {
+    if (!tree)
+        return;
 
-    // bst_delete(50, tree);
-    // inorder_traverse(tree->root);
-    // printf("\n");
-
-    printf("%d\n", tree->root->data);
-    bfs(tree);
-
-    nodes_destroy(tree->root);
+    bst_nodes_destroy(tree->root);
     free(tree);
-
-    return 0;
 }
