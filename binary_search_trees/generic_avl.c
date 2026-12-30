@@ -20,7 +20,7 @@ Node *node_create(void *data) {
     return node;
 }
 
-AVL *avl_create(CompareFn cmp) {
+AVL *avl_create(CompareFn cmp, FreeFn free_fn) {
     AVL *avl = calloc(1, sizeof(AVL));
     if (!avl)
         return NULL;
@@ -28,17 +28,30 @@ AVL *avl_create(CompareFn cmp) {
     avl->root = NULL;
     avl->size = 0;
     avl->cmp = cmp;
+    avl->free_fn = free_fn;
 
     return avl;
 }
 
-void nodes_destroy(Node *root) {
+static void nodes_destroy(Node *root, FreeFn free_fn) {
     if (!root)
         return;
 
-    nodes_destroy(root->left);
-    nodes_destroy(root->right);
+    nodes_destroy(root->left, free_fn);
+    nodes_destroy(root->right, free_fn);
+
+    if (free_fn)
+        free_fn(root->data);
+
     free(root);
+}
+
+void avl_destroy(AVL *tree) {
+    if (!tree)
+        return;
+
+    nodes_destroy(tree->root, tree->free_fn);
+    free(tree);
 }
 
 /* --- Internal helpers (height, balance, rotations) --- */
@@ -109,6 +122,8 @@ static Node *rebalance(Node *node) {
     return node;
 }
 
+/* --- Core operations (insert / delete / search) --- */
+
 static Node *insert(void *val, Node *root, CompareFn cmp, bool *inserted) {
     if (root == NULL) {
         Node *node = node_create(val);
@@ -131,7 +146,7 @@ static Node *insert(void *val, Node *root, CompareFn cmp, bool *inserted) {
     return rebalance(root);
 }
 
-static Node *delete(void *val, Node *root, CompareFn cmp, bool *deleted) {
+static Node *delete(void *val, Node *root, CompareFn cmp, FreeFn free_fn, bool *deleted) {
     if (root == NULL)
         return NULL;
 
@@ -142,8 +157,10 @@ static Node *delete(void *val, Node *root, CompareFn cmp, bool *deleted) {
             while (curr->left != NULL) {
                 curr = curr->left;
             }
+            if (free_fn)
+                free_fn(root->data);
             root->data = curr->data;
-            root->right = delete(curr->data, root->right, cmp, deleted);
+            root->right = delete(curr->data, root->right, cmp, NULL, deleted);
             update_height(root);
             return rebalance(root);
         }
@@ -161,6 +178,8 @@ static Node *delete(void *val, Node *root, CompareFn cmp, bool *deleted) {
             *deleted = true;
             return temp;
         }
+        if (free_fn)
+            free_fn(root->data);
 
         free(root);
         *deleted = true;
@@ -168,18 +187,17 @@ static Node *delete(void *val, Node *root, CompareFn cmp, bool *deleted) {
     }
 
     if (c < 0) {
-        root->left = delete(val, root->left, cmp, deleted);
+        root->left = delete(val, root->left, cmp, free_fn, deleted);
     }
 
     if (c > 0) {
-        root->right = delete(val, root->right, cmp, deleted);
+        root->right = delete(val, root->right, cmp, free_fn, deleted);
     }
 
     update_height(root);
     return rebalance(root);
 }
 
-/* --- Core operations (insert / delete / search) --- */
 void avl_insert(void *val, AVL *tree) {
     bool inserted = false;
     tree->root = insert(val, tree->root, tree->cmp, &inserted);
@@ -190,7 +208,7 @@ void avl_insert(void *val, AVL *tree) {
 
 void avl_delete(void *val, AVL *tree) {
     bool deleted = false;
-    tree->root = delete(val, tree->root, tree->cmp, &deleted);
+    tree->root = delete(val, tree->root, tree->cmp, tree->free_fn, &deleted);
     if (deleted)
         tree->size--;
 }
@@ -236,7 +254,7 @@ Node *avl_max(Node *root) {
 /* --- Traversals (inorder / bfs) --- */
 
 void bfs(AVL *tree, VisitFn visit) {
-    if (!tree || !tree->root)
+    if (!tree || !tree->root || !visit)
         return;
 
     Queue *q = queue_create(tree->size);

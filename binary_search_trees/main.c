@@ -1,8 +1,19 @@
 #include "generic_avl.h"
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
+typedef struct {
+    char *name;
+    char *cms_id;
+    char *class;
+} Student;
 static void print_string(void *data) { printf("%s ", (char *)data); }
+
+static void print_student(void *data) {
+    Student value = *(Student *)data;
+    printf("Name: %s, CMS: %s, Class: %s\n", value.name, value.cms_id, value.class);
+}
 
 static void print_double(void *data) { printf("%f ", *(double *)data); }
 
@@ -28,51 +39,62 @@ static int string_cmp(const void *str_a, const void *str_b) {
     return a[i] - b[i];
 }
 
+static int student_cmp(const void *a, const void *b) {
+    const Student *s1 = (Student *)a;
+    const Student *s2 = (Student *)b;
+
+    return string_cmp(s1->cms_id, s2->cms_id);
+}
+
+static void student_free(void *data) {
+    if (!data)
+        return;
+
+    Student *s = (Student *)data;
+    free(s->class);
+    free(s->cms_id);
+    free(s->name);
+    free(s);
+}
+
 int main(void) {
-    AVL *tree = avl_create(string_cmp);
-    avl_insert("arham", tree);
-    avl_insert("ahmed", tree);
-    avl_insert("anas", tree);
-    avl_insert("ahsan", tree);
-    avl_insert("ali", tree);
-    avl_insert("aaftab", tree);
-    avl_insert("asghar", tree);
-
-    AVL *double_tree = avl_create(double_cmp);
-    avl_insert(&(double){1.9}, double_tree);
-    avl_insert(&(double){0.7}, double_tree);
-    avl_insert(&(double){5.6}, double_tree);
-    avl_insert(&(double){4.2}, double_tree);
-    avl_insert(&(double){3.4}, double_tree);
-    avl_insert(&(double){2.9}, double_tree);
-
-    // avl_insert(30, tree);
-    // avl_insert(20, tree);
-    // avl_insert(10, tree);
-    // avl_insert(25, tree);
-    // avl_insert(27, tree);
-    // avl_insert(28, tree);
-    // avl_insert(5, tree);
-    // avl_insert(4, tree);
-
-    // inorder_traverse(tree->root);
-    // printf("\n");
-
-    // avl_delete(50, tree);
-    // inorder_traverse(tree->root);
-
-    // printf("%d\n", tree->root->data);
-    // bfs(tree);
+    // AVL *tree = avl_create(string_cmp);
+    // avl_insert("arham", tree);
+    // avl_insert("ahmed", tree);
+    // avl_insert("anas", tree);
+    // avl_insert("ahsan", tree);
+    // avl_insert("ali", tree);
+    // avl_insert("aaftab", tree);
+    // avl_insert("asghar", tree);
     //
+    // AVL *double_tree = avl_create(double_cmp);
+    // avl_insert(&(double){1.9}, double_tree);
+    // avl_insert(&(double){0.7}, double_tree);
+    // avl_insert(&(double){5.6}, double_tree);
+    // avl_insert(&(double){4.2}, double_tree);
+    // avl_insert(&(double){3.4}, double_tree);
+    // avl_insert(&(double){2.9}, double_tree);
 
-    inorder_traverse(double_tree->root, print_double);
-    printf("\n");
-    bfs(double_tree, print_double);
+    AVL *student_tree = avl_create(student_cmp, NULL);
+    char *name = "arham";
+    char *arham_name = malloc(strlen(name) + 1);
+    memcpy(arham_name, name, strlen(name) + 1);
 
-    nodes_destroy(tree->root);
-    free(tree);
-    nodes_destroy(double_tree->root);
-    free(double_tree);
+    Student std1 = {arham_name, "023-25-0020", "bs-cs-e"};
+    Student std2 = {"mourif", "023-25-0090", "bs-cs-e"};
+    Student std3 = {"daniyal", "023-25-0010", "bs-cs-e"};
+    Student std4 = {"zaryab", "023-25-0030", "bs-cs-e"};
+    Student std5 = {"taha", "023-25-0050", "bs-cs-e"};
+
+    avl_insert(&std1, student_tree);
+    avl_insert(&std2, student_tree);
+    avl_insert(&std3, student_tree);
+    avl_insert(&std4, student_tree);
+    avl_insert(&std5, student_tree);
+
+    bfs(student_tree, print_student);
+    avl_destroy(student_tree);
+    free(arham_name);
 
     return 0;
 }
